@@ -47,6 +47,8 @@ function getReasonLabel(reason) {
       return "La invitación expiró";
     case "used_up":
       return "La invitación ya no tiene usos disponibles";
+    case "service_blocked":
+      return "No es posible autorizar la entrada porque el servicio se encuentra bloqueado";
     case "missing_device_token":
       return "Este dispositivo no tiene token local";
     case "device_not_enrolled":
@@ -145,6 +147,15 @@ function ResultCard({ result, mode }) {
           </Text>
           <Text fontWeight="medium">
             {ok ? "Acceso concedido" : getReasonLabel(result.reason)}
+          </Text>
+        </Box>
+
+        <Box gridColumn={{ base: "auto", md: "1 / -1" }}>
+          <Text fontSize="xs" color="gray.500" textTransform="uppercase">
+            Nota
+          </Text>
+          <Text fontWeight="medium">
+            {result.note || "Sin nota"}
           </Text>
         </Box>
       </SimpleGrid>
@@ -259,7 +270,7 @@ function PanelSection({ icon: Icon, title, description, children }) {
   );
 }
 
-function AccessFeedbackOverlay({ result, mode }) {
+function AccessFeedbackOverlay({ result, mode, onClose }) {
   if (!result) return null;
 
   const ok = !!result.ok;
@@ -273,7 +284,6 @@ function AccessFeedbackOverlay({ result, mode }) {
       display="flex"
       alignItems="center"
       justifyContent="center"
-      pointerEvents="none"
       p="4"
     >
       <Box
@@ -305,6 +315,34 @@ function AccessFeedbackOverlay({ result, mode }) {
             ? result.guest_name || "Invitado autorizado"
             : getReasonLabel(result.reason)}
         </Text>
+
+        {result.note ? (
+          <Box
+            mt="5"
+            p="4"
+            borderRadius="2xl"
+            bg="rgba(255,255,255,0.16)"
+            textAlign="left"
+          >
+            <Text fontSize="sm" fontWeight="bold" mb="1">
+              Nota de la invitación
+            </Text>
+            <Text fontSize={{ base: "sm", md: "md" }}>
+              {result.note}
+            </Text>
+          </Box>
+        ) : null}
+
+        <Button
+          mt="6"
+          size="lg"
+          bg="white"
+          color={ok ? "green.700" : "red.700"}
+          _hover={{ bg: "gray.100" }}
+          onClick={onClose}
+        >
+          Cerrar
+        </Button>
       </Box>
     </Box>
   );
@@ -455,20 +493,10 @@ export default function GuardScanner() {
     return null;
   }, [guardCtx, guardContextError]);
 
-  useEffect(() => {
-    if (!lastResult) return;
-
-    const duration = lastResult.ok ? 4000 : 6000;
-
-    const timeout = setTimeout(() => {
-      setLastResult(null);
-      setLastMode(null);
-      setQrValue("");
-      setPinValue("");
-    }, duration);
-
-    return () => clearTimeout(timeout);
-  }, [lastResult]);
+  const closeResult = () => {
+    setLastResult(null);
+    setLastMode(null);
+  };
 
   const onValidateQr = async (valueOverride = null) => {
     const valueToValidate = (valueOverride ?? qrValue)?.trim();
@@ -504,28 +532,28 @@ export default function GuardScanner() {
   };
 
   const onValidateInviteById = async (inviteId) => {
-  try {
-    const result = await validateById.mutateAsync({
-      franId: activeFranId,
-      inviteId,
-      meta: {
-        device_id: device?.id || null,
-        device_label: device?.label || null,
-      },
-    });
+    try {
+      const result = await validateById.mutateAsync({
+        franId: activeFranId,
+        inviteId,
+        meta: {
+          device_id: device?.id || null,
+          device_label: device?.label || null,
+        },
+      });
 
-    setLastResult(result);
-    setLastMode("search");
+      setLastResult(result);
+      setLastMode("search");
 
-    await onSearchInvites();
-  } catch (error) {
-    setLastResult({
-      ok: false,
-      reason: error?.message || "No se pudo registrar la entrada.",
-    });
-    setLastMode("search");
-  }
-};
+      await onSearchInvites();
+    } catch (error) {
+      setLastResult({
+        ok: false,
+        reason: error?.message || "No se pudo registrar la entrada.",
+      });
+      setLastMode("search");
+    }
+  };
 
   const onValidatePin = async () => {
     const pinToValidate = pinValue?.trim();
@@ -646,7 +674,11 @@ export default function GuardScanner() {
 
   return (
     <Box>
-      <AccessFeedbackOverlay result={lastResult} mode={lastMode} />
+      <AccessFeedbackOverlay
+        result={lastResult}
+        mode={lastMode}
+        onClose={closeResult}
+      />
 
       <Box mb="6">
         <Heading size="lg" mb="1">
@@ -857,8 +889,7 @@ export default function GuardScanner() {
                     onClick={() => {
                       setQrValue("");
                       setShowScanner(false);
-                      setLastResult(null);
-                      setLastMode(null);
+                      closeResult();
                     }}
                   >
                     Limpiar
@@ -908,8 +939,7 @@ export default function GuardScanner() {
                     variant="outline"
                     onClick={() => {
                       setPinValue("");
-                      setLastResult(null);
-                      setLastMode(null);
+                      closeResult();
                     }}
                   >
                     Limpiar

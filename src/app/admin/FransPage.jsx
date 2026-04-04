@@ -20,11 +20,15 @@ import {
   Plus,
   Pencil,
   ChevronRight,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 
 import { useFrans } from "../../hooks/useFrans";
 import { useCotosManage } from "../../hooks/useCotosManage";
 import { useMyContext } from "../../hooks/useMyContext";
+import { useSetFranServiceBlock } from "../../hooks/useSetFranServiceBlock";
+import { useSetCotoServiceBlock } from "../../hooks/useSetCotoServiceBlock";
 
 import FranModal from "../../components/admin/FranModal";
 import CotoModal from "../../components/admin/CotoModal";
@@ -46,6 +50,8 @@ function InlineAlert({ status = "info", children }) {
       ? { bg: "green.50", borderColor: "green.200", color: "green.900" }
       : status === "error"
       ? { bg: "red.50", borderColor: "red.200", color: "red.900" }
+      : status === "warning"
+      ? { bg: "orange.50", borderColor: "orange.200", color: "orange.900" }
       : { bg: "gray.50", borderColor: "gray.200", color: "gray.900" };
 
   return (
@@ -100,7 +106,27 @@ function SectionCard({ icon: Icon, title, description, action, children, h = "au
   );
 }
 
-function FranRow({ fran, isActive, onSelect, onEdit, onCopy }) {
+function StatusBadge({ blocked }) {
+  return blocked ? (
+    <Badge colorPalette="red" variant="subtle">
+      Bloqueado
+    </Badge>
+  ) : (
+    <Badge colorPalette="green" variant="subtle">
+      Activo
+    </Badge>
+  );
+}
+
+function FranRow({
+  fran,
+  isActive,
+  onSelect,
+  onEdit,
+  onCopy,
+  onToggleBlock,
+  isBlocking,
+}) {
   return (
     <Box
       bg={isActive ? "blue.50" : "white"}
@@ -128,6 +154,8 @@ function FranRow({ fran, isActive, onSelect, onEdit, onCopy }) {
                 Seleccionado
               </Badge>
             ) : null}
+
+            <StatusBadge blocked={!!fran.service_blocked} />
           </HStack>
 
           <HStack align="start" gap="2" mb="3">
@@ -137,12 +165,18 @@ function FranRow({ fran, isActive, onSelect, onEdit, onCopy }) {
             </Text>
           </HStack>
 
-          <HStack wrap="wrap">
+          <HStack wrap="wrap" mb="2">
             <Code fontSize="xs">{fran.id}</Code>
           </HStack>
+
+          {fran.service_blocked ? (
+            <Text fontSize="xs" color="red.700">
+              El residente no podrá generar códigos y el guardia no podrá validar accesos.
+            </Text>
+          ) : null}
         </Box>
 
-        <VStack align="stretch" gap="2" minW={{ base: "full", md: "160px" }}>
+        <VStack align="stretch" gap="2" minW={{ base: "full", md: "180px" }}>
           <Button
             size="sm"
             variant="outline"
@@ -153,6 +187,24 @@ function FranRow({ fran, isActive, onSelect, onEdit, onCopy }) {
           >
             <Pencil size={14} style={{ marginRight: 8 }} />
             Editar
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            colorPalette={fran.service_blocked ? "green" : "red"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleBlock();
+            }}
+            loading={isBlocking}
+          >
+            {fran.service_blocked ? (
+              <LockOpen size={14} style={{ marginRight: 8 }} />
+            ) : (
+              <Lock size={14} style={{ marginRight: 8 }} />
+            )}
+            {fran.service_blocked ? "Desbloquear" : "Bloquear"}
           </Button>
 
           <Button
@@ -172,7 +224,7 @@ function FranRow({ fran, isActive, onSelect, onEdit, onCopy }) {
   );
 }
 
-function CotoRow({ coto, onEdit, onCopy }) {
+function CotoRow({ coto, onEdit, onCopy, onToggleBlock, isBlocking }) {
   return (
     <Box
       bg="white"
@@ -192,6 +244,8 @@ function CotoRow({ coto, onEdit, onCopy }) {
             <Badge colorPalette="purple" variant="subtle">
               Coto
             </Badge>
+
+            <StatusBadge blocked={!!coto.service_blocked} />
           </HStack>
 
           <Text fontSize="sm" color="gray.600" mb="3">
@@ -199,12 +253,33 @@ function CotoRow({ coto, onEdit, onCopy }) {
           </Text>
 
           <Code fontSize="xs">{coto.id}</Code>
+
+          {coto.service_blocked ? (
+            <Text fontSize="xs" color="red.700" mt="2">
+              Los residentes de este coto no podrán generar códigos y el guardia no podrá validar accesos.
+            </Text>
+          ) : null}
         </Box>
 
-        <VStack align="stretch" gap="2" minW={{ base: "full", md: "160px" }}>
+        <VStack align="stretch" gap="2" minW={{ base: "full", md: "180px" }}>
           <Button size="sm" variant="outline" onClick={onEdit}>
             <Pencil size={14} style={{ marginRight: 8 }} />
             Editar
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            colorPalette={coto.service_blocked ? "green" : "red"}
+            onClick={onToggleBlock}
+            loading={isBlocking}
+          >
+            {coto.service_blocked ? (
+              <LockOpen size={14} style={{ marginRight: 8 }} />
+            ) : (
+              <Lock size={14} style={{ marginRight: 8 }} />
+            )}
+            {coto.service_blocked ? "Desbloquear" : "Bloquear"}
           </Button>
 
           <Button size="sm" variant="outline" onClick={onCopy}>
@@ -243,6 +318,9 @@ export default function FransPage() {
     refetch: refetchCotos,
   } = useCotosManage(selectedFranId);
 
+  const setFranBlock = useSetFranServiceBlock();
+  const setCotoBlock = useSetCotoServiceBlock();
+
   const [openFran, setOpenFran] = useState(false);
   const [editFran, setEditFran] = useState(null);
 
@@ -250,10 +328,61 @@ export default function FransPage() {
   const [editCoto, setEditCoto] = useState(null);
 
   const [copiedMsg, setCopiedMsg] = useState(null);
+  const [actionMsg, setActionMsg] = useState(null);
 
   function showCopied(msg) {
     setCopiedMsg(msg);
     setTimeout(() => setCopiedMsg(null), 1500);
+  }
+
+  function showAction(msg) {
+    setActionMsg(msg);
+    setTimeout(() => setActionMsg(null), 2000);
+  }
+
+  async function handleToggleFranBlock(fran) {
+    try {
+      const nextBlocked = !fran.service_blocked;
+
+      await setFranBlock.mutateAsync({
+        franId: fran.id,
+        blocked: nextBlocked,
+        reason: nextBlocked ? "service_blocked" : null,
+      });
+
+      showAction(
+        nextBlocked
+          ? `Fraccionamiento "${fran.name}" bloqueado correctamente.`
+          : `Fraccionamiento "${fran.name}" desbloqueado correctamente.`
+      );
+    } catch (err) {
+      showAction(
+        err?.message || "No fue posible actualizar el bloqueo del fraccionamiento."
+      );
+    }
+  }
+
+  async function handleToggleCotoBlock(coto) {
+    try {
+      const nextBlocked = !coto.service_blocked;
+
+      await setCotoBlock.mutateAsync({
+        cotoId: coto.id,
+        franId: selectedFranId,
+        blocked: nextBlocked,
+        reason: nextBlocked ? "service_blocked" : null,
+      });
+
+      showAction(
+        nextBlocked
+          ? `Coto "${coto.name}" bloqueado correctamente.`
+          : `Coto "${coto.name}" desbloqueado correctamente.`
+      );
+
+      refetchCotos();
+    } catch (err) {
+      showAction(err?.message || "No fue posible actualizar el bloqueo del coto.");
+    }
   }
 
   if (!isSuperadmin) {
@@ -277,6 +406,7 @@ export default function FransPage() {
         </Box>
 
         {copiedMsg ? <InlineAlert status="success">{copiedMsg}</InlineAlert> : null}
+        {actionMsg ? <InlineAlert status="success">{actionMsg}</InlineAlert> : null}
         {fransError ? <InlineAlert status="error">{fransError.message}</InlineAlert> : null}
         {cotosError ? <InlineAlert status="error">{cotosError.message}</InlineAlert> : null}
 
@@ -315,6 +445,8 @@ export default function FransPage() {
                         setEditFran(fran);
                         setOpenFran(true);
                       }}
+                      onToggleBlock={() => handleToggleFranBlock(fran)}
+                      isBlocking={setFranBlock.isPending}
                       onCopy={async () => {
                         const ok = await copyToClipboard(fran.id);
                         showCopied(
@@ -364,6 +496,7 @@ export default function FransPage() {
                             <Badge colorPalette="blue" variant="subtle">
                               Activo
                             </Badge>
+                            <StatusBadge blocked={!!selectedFran.service_blocked} />
                           </HStack>
 
                           <Text fontSize="sm" color="gray.600" mb="3">
@@ -371,23 +504,46 @@ export default function FransPage() {
                           </Text>
 
                           <Code fontSize="xs">{selectedFran.id}</Code>
+
+                          {selectedFran.service_blocked ? (
+                            <Text fontSize="xs" color="red.700" mt="2">
+                              El servicio del fraccionamiento está bloqueado.
+                            </Text>
+                          ) : null}
                         </Box>
 
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={async () => {
-                            const ok = await copyToClipboard(selectedFran.id);
-                            showCopied(
-                              ok
-                                ? "UUID de fraccionamiento copiado ✅"
-                                : "No se pudo copiar ❌"
-                            );
-                          }}
-                        >
-                          <Copy size={14} style={{ marginRight: 8 }} />
-                          Copiar UUID
-                        </Button>
+                        <VStack align="stretch" minW={{ base: "full", md: "200px" }}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            colorPalette={selectedFran.service_blocked ? "green" : "red"}
+                            onClick={() => handleToggleFranBlock(selectedFran)}
+                            loading={setFranBlock.isPending}
+                          >
+                            {selectedFran.service_blocked ? (
+                              <LockOpen size={14} style={{ marginRight: 8 }} />
+                            ) : (
+                              <Lock size={14} style={{ marginRight: 8 }} />
+                            )}
+                            {selectedFran.service_blocked ? "Desbloquear" : "Bloquear"}
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async () => {
+                              const ok = await copyToClipboard(selectedFran.id);
+                              showCopied(
+                                ok
+                                  ? "UUID de fraccionamiento copiado ✅"
+                                  : "No se pudo copiar ❌"
+                              );
+                            }}
+                          >
+                            <Copy size={14} style={{ marginRight: 8 }} />
+                            Copiar UUID
+                          </Button>
+                        </VStack>
                       </HStack>
                     </Box>
 
@@ -465,6 +621,8 @@ export default function FransPage() {
                           setEditCoto(coto);
                           setOpenCoto(true);
                         }}
+                        onToggleBlock={() => handleToggleCotoBlock(coto)}
+                        isBlocking={setCotoBlock.isPending}
                         onCopy={async () => {
                           const ok = await copyToClipboard(coto.id);
                           showCopied(

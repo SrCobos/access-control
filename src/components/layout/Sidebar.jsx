@@ -7,6 +7,8 @@ import {
   Separator,
   Flex,
   Badge,
+  Button,
+  Image,
 } from "@chakra-ui/react";
 import {
   LayoutDashboard,
@@ -16,11 +18,16 @@ import {
   Cpu,
   Home,
   UserPlus,
+  LogOut,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useMyContext } from "../../hooks/useMyContext";
+import { useFrans } from "../../hooks/useFrans";
+import { useGuardDeviceContext } from "../../hooks/useGuardDeviceContext";
+import { supabase } from "../../lib/supabaseClient";
 
 const LS_LAST_APP_SECTION = "ca_last_app_section";
+const BUCKET = "fran-images";
 
 function rememberSection(pathname) {
   try {
@@ -36,6 +43,12 @@ function rememberSection(pathname) {
       localStorage.setItem(LS_LAST_APP_SECTION, "guard");
     }
   } catch {}
+}
+
+function getFranImageUrl(path) {
+  if (!path) return "";
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  return data?.publicUrl || "";
 }
 
 function MenuLink({ to, icon: Icon, children, onNavigate, end = false }) {
@@ -86,6 +99,8 @@ function MenuLink({ to, icon: Icon, children, onNavigate, end = false }) {
 export function SidebarContent({ onNavigate }) {
   const location = useLocation();
   const { data } = useMyContext();
+  const { data: frans = [] } = useFrans();
+  const { data: guardCtx } = useGuardDeviceContext();
 
   useEffect(() => {
     rememberSection(location.pathname);
@@ -106,6 +121,38 @@ export function SidebarContent({ onNavigate }) {
   if (isResident) roleTags.push("Residente");
   if (isGuard) roleTags.push("Guardia");
 
+  const guardFranId = guardCtx?.device?.fran_id || null;
+  const guardFranName = guardCtx?.device?.fran_name || null;
+  const guardCotoName = guardCtx?.device?.scope_coto_name || null;
+
+  const activeFranId = useMemo(() => {
+    if (isSuperAdmin) return data?.selectedFranId || null;
+    if (isResident) return data?.homes?.[0]?.homes?.fran_id || null;
+    if (isGuard) return guardFranId || data?.currentFranId || null;
+    return data?.currentFranId || null;
+  }, [data, isSuperAdmin, isResident, isGuard, guardFranId]);
+
+  const activeFran = useMemo(
+    () => frans.find((f) => f.id === activeFranId) || null,
+    [frans, activeFranId]
+  );
+
+  const franImageUrl = activeFran?.image_path
+    ? getFranImageUrl(activeFran.image_path)
+    : "";
+
+  const visibleFranName = isGuard
+    ? guardFranName || activeFran?.name || null
+    : activeFran?.name || null;
+
+  const visibleCotoName = isGuard ? guardCotoName || null : null;
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    if (onNavigate) onNavigate();
+    window.location.href = "/login";
+  };
+
   return (
     <Flex direction="column" justify="space-between" h="full">
       <Box>
@@ -121,6 +168,25 @@ export function SidebarContent({ onNavigate }) {
             Control de acceso
           </Text>
 
+          {franImageUrl ? (
+            <Box
+              mb="3"
+              borderRadius="xl"
+              overflow="hidden"
+              border="1px solid"
+              borderColor="gray.200"
+              bg="white"
+            >
+              <Image
+                src={franImageUrl}
+                alt={visibleFranName || "Fraccionamiento"}
+                w="full"
+                h="120px"
+                objectFit="cover"
+              />
+            </Box>
+          ) : null}
+
           <Box
             p="3"
             borderRadius="xl"
@@ -131,6 +197,18 @@ export function SidebarContent({ onNavigate }) {
             <Text fontSize="sm" fontWeight="semibold" color="gray.900">
               {userName}
             </Text>
+
+            {visibleFranName ? (
+              <Text fontSize="xs" color="gray.600" mt="1">
+                {visibleFranName}
+              </Text>
+            ) : null}
+
+            {visibleCotoName ? (
+              <Text fontSize="xs" color="gray.500" mt="1">
+                {visibleCotoName}
+              </Text>
+            ) : null}
 
             <HStack mt="2" wrap="wrap">
               {roleTags.map((role) => (
@@ -155,12 +233,7 @@ export function SidebarContent({ onNavigate }) {
                 Administración
               </Text>
 
-              <MenuLink
-                to="/app/admin"
-                icon={LayoutDashboard}
-                onNavigate={onNavigate}
-                end
-              >
+              <MenuLink to="/app/admin" icon={LayoutDashboard} onNavigate={onNavigate} end>
                 Dashboard
               </MenuLink>
 
@@ -200,20 +273,11 @@ export function SidebarContent({ onNavigate }) {
                 Residente
               </Text>
 
-              <MenuLink
-                to="/app/resident"
-                icon={Home}
-                onNavigate={onNavigate}
-                end
-              >
+              <MenuLink to="/app/resident" icon={Home} onNavigate={onNavigate} end>
                 Panel residente
               </MenuLink>
 
-              <MenuLink
-                to="/app/resident/invites"
-                icon={UserPlus}
-                onNavigate={onNavigate}
-              >
+              <MenuLink to="/app/resident/invites" icon={UserPlus} onNavigate={onNavigate}>
                 Invitaciones
               </MenuLink>
             </>
@@ -233,12 +297,7 @@ export function SidebarContent({ onNavigate }) {
                 Guardia
               </Text>
 
-              <MenuLink
-                to="/app/guard"
-                icon={Shield}
-                onNavigate={onNavigate}
-                end
-              >
+              <MenuLink to="/app/guard" icon={Shield} onNavigate={onNavigate} end>
                 Escáner de acceso
               </MenuLink>
             </>
@@ -260,22 +319,27 @@ export function SidebarContent({ onNavigate }) {
             </Text>
 
             <VStack align="stretch" gap="2">
-              <Text fontSize="sm" color="blue.800">
-                • Gestiona invitaciones
-              </Text>
-              <Text fontSize="sm" color="blue.800">
-                • Comparte QR y PIN
-              </Text>
-              <Text fontSize="sm" color="blue.800">
-                • Consulta tu vivienda
-              </Text>
+              <Text fontSize="sm" color="blue.800">• Gestiona invitaciones</Text>
+              <Text fontSize="sm" color="blue.800">• Comparte QR y PIN</Text>
+              <Text fontSize="sm" color="blue.800">• Consulta tu vivienda</Text>
             </VStack>
           </Box>
         )}
       </Box>
 
       <Box px="2" pt="6">
-        <Text fontSize="xs" color="gray.400">
+        <Separator mb="4" />
+        <Button
+          w="full"
+          variant="outline"
+          justifyContent="flex-start"
+          onClick={handleLogout}
+        >
+          <LogOut size={16} style={{ marginRight: 8 }} />
+          Cerrar sesión
+        </Button>
+
+        <Text fontSize="xs" color="gray.400" mt="4">
           Panel interno
         </Text>
       </Box>

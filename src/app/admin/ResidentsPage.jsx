@@ -12,6 +12,7 @@ import {
   SimpleGrid,
   Text,
   VStack,
+  Table,
 } from "@chakra-ui/react";
 import {
   Users,
@@ -23,10 +24,12 @@ import {
   Mail,
   Home,
   MapPin,
+  KeyRound,
 } from "lucide-react";
 
 import { useMyContext } from "../../hooks/useMyContext";
 import { useResidents } from "../../hooks/useResidents";
+import { useResetResidentPassword } from "../../hooks/useResetResidentPassword";
 import CreateUserModal from "../../components/admin/CreateUserModal";
 
 function InlineAlert({ status = "info", children }) {
@@ -55,7 +58,7 @@ function SectionCard({ icon: Icon, title, description, action, children, h = "au
       shadow="sm"
       h={h}
     >
-      <HStack mb="4" justify="space-between" align="start" wrap="wrap">
+      <HStack mb="4" justify="space-between" align="start" flexWrap="wrap" gap="3">
         <HStack align="start" gap="3">
           <Box
             w="42px"
@@ -117,7 +120,7 @@ function RoleBadges({ resident }) {
   if (roles.length === 0) return null;
 
   return (
-    <HStack wrap="wrap">
+    <HStack flexWrap="wrap">
       {roles.map((role) => (
         <Badge
           key={role}
@@ -131,7 +134,14 @@ function RoleBadges({ resident }) {
   );
 }
 
-function ResidentMiniCard({ resident, onToggle, onEdit, isPending }) {
+function ResidentMiniCard({
+  resident,
+  onToggle,
+  onEdit,
+  onResetPassword,
+  isPending,
+  isResetting,
+}) {
   return (
     <Box
       bg="white"
@@ -142,9 +152,9 @@ function ResidentMiniCard({ resident, onToggle, onEdit, isPending }) {
       shadow="sm"
     >
       <VStack align="stretch" gap="4">
-        <HStack justify="space-between" align="start" gap="3" wrap="wrap">
+        <HStack justify="space-between" align="start" gap="3" flexWrap="wrap">
           <Box flex="1" minW="220px">
-            <HStack mb="2" wrap="wrap">
+            <HStack mb="2" flexWrap="wrap">
               <Text fontWeight="semibold" color="gray.900">
                 {resident.full_name || resident.email || resident.user_id}
               </Text>
@@ -192,10 +202,21 @@ function ResidentMiniCard({ resident, onToggle, onEdit, isPending }) {
           </Box>
         </SimpleGrid>
 
-        <HStack justify="flex-end" wrap="wrap">
+        <HStack justify="flex-end" flexWrap="wrap">
           <Button size="sm" variant="outline" onClick={() => onEdit?.(resident)}>
             <Pencil size={14} style={{ marginRight: 8 }} />
             Editar
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            colorPalette="orange"
+            onClick={() => onResetPassword?.(resident)}
+            loading={isResetting}
+          >
+            <KeyRound size={14} style={{ marginRight: 8 }} />
+            Reset password
           </Button>
 
           <Button
@@ -223,11 +244,147 @@ function ResidentMiniCard({ resident, onToggle, onEdit, isPending }) {
   );
 }
 
+function ResidentsListTable({
+  residents,
+  onToggle,
+  onEdit,
+  onResetPassword,
+  isPending,
+  isResetting,
+}) {
+  return (
+    <Box
+      bg="white"
+      border="1px solid"
+      borderColor="gray.200"
+      borderRadius="2xl"
+      overflowX="auto"
+      shadow="sm"
+    >
+      <Table.Root size="sm" variant="line">
+        <Table.Header>
+          <Table.Row bg="gray.50">
+            <Table.ColumnHeader>Usuario</Table.ColumnHeader>
+            <Table.ColumnHeader>Correo</Table.ColumnHeader>
+            <Table.ColumnHeader>Roles</Table.ColumnHeader>
+            <Table.ColumnHeader>Calle</Table.ColumnHeader>
+            <Table.ColumnHeader>Número / Casa</Table.ColumnHeader>
+            <Table.ColumnHeader>Estatus</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="right">Acciones</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+
+        <Table.Body>
+          {residents.map((resident) => (
+            <Table.Row key={resident.user_id}>
+              <Table.Cell>
+                <Text fontWeight="semibold" color="gray.900">
+                  {resident.full_name || resident.email || resident.user_id}
+                </Text>
+              </Table.Cell>
+
+              <Table.Cell>
+                <HStack gap="2" color="gray.600" align="center">
+                  <Mail size={14} />
+                  <Text fontSize="sm">{resident.email || "Sin correo"}</Text>
+                </HStack>
+              </Table.Cell>
+
+              <Table.Cell>
+                <RoleBadges resident={resident} />
+              </Table.Cell>
+
+              <Table.Cell>
+                <HStack gap="2" align="center">
+                  <MapPin size={14} />
+                  <Text fontSize="sm" color="gray.800">
+                    {resident.street || "Sin calle"}
+                  </Text>
+                </HStack>
+              </Table.Cell>
+
+              <Table.Cell>
+                <HStack gap="2" align="center">
+                  <Home size={14} />
+                  <Text fontSize="sm" color="gray.800">
+                    {resident.home_code || "—"}
+                  </Text>
+                </HStack>
+              </Table.Cell>
+
+              <Table.Cell>
+                <Badge
+                  colorPalette={resident.is_active ? "green" : "red"}
+                  variant="subtle"
+                >
+                  {resident.is_active ? "Activo" : "Bloqueado"}
+                </Badge>
+              </Table.Cell>
+
+              <Table.Cell>
+                <HStack justify="flex-end" flexWrap="wrap">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    minW={"110px"}
+                    onClick={() => onEdit?.(resident)}
+                  >
+                    <Pencil size={14} style={{ marginRight: 6 }} />
+                    Editar
+                  </Button>
+
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    colorPalette="orange"
+                    minW={"130px"}
+                    onClick={() => onResetPassword?.(resident)}
+                    loading={isResetting}
+                  >
+                    <KeyRound size={14} style={{ marginRight: 6 }} />
+                    Reset password
+                  </Button>
+
+                  <Button
+                    size="xs"
+                    variant={resident.is_active ? "outline" : "solid"}
+                    colorPalette={resident.is_active ? "red" : "green"}
+                    minW={"110px"}
+                    onClick={() => onToggle(resident)}
+                    loading={isPending}
+                  >
+                    {resident.is_active ? (
+                      <>
+                        <ShieldX size={14} style={{ marginRight: 6 }} />
+                        Bloquear
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck size={14} style={{ marginRight: 6 }} />
+                        Activar
+                      </>
+                    )}
+                  </Button>
+                </HStack>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Box>
+  );
+}
+
 export default function ResidentsPage() {
   const { data: ctx } = useMyContext();
   const [open, setOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [search, setSearch] = useState("");
+  const [pageMessage, setPageMessage] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [isResetOpen, setIsResetOpen] = useState(false);
+
+  const resetResidentPassword = useResetResidentPassword();
 
   const isSuperAdmin = !!ctx?.isSuperAdmin;
   const selectedFranId = ctx?.selectedFranId ?? null;
@@ -256,6 +413,44 @@ export default function ResidentsPage() {
   const onEdit = (resident) => {
     setEditingUser(resident);
     setOpen(true);
+  };
+
+  const onResetPassword = (resident) => {
+    setResetTarget(resident);
+    setIsResetOpen(true);
+  };
+
+  const confirmResetPassword = async () => {
+    if (!resetTarget) return;
+
+    try {
+      setPageMessage(null);
+
+      const res = await resetResidentPassword.mutateAsync({
+        resident_user_id: resetTarget.user_id,
+      });
+
+      setPageMessage({
+        type: "success",
+        message: `Contraseña reseteada correctamente para ${
+          resetTarget.full_name || resetTarget.email
+        }. Nueva contraseña temporal: ${res?.temp_password || "User1234!"}`,
+      });
+
+      setIsResetOpen(false);
+      setResetTarget(null);
+
+      refetch();
+    } catch (error) {
+      setPageMessage({
+        type: "error",
+        message:
+          error?.message || "No fue posible resetear la contraseña del usuario.",
+      });
+
+      setIsResetOpen(false);
+      setResetTarget(null);
+    }
   };
 
   if (isSuperAdmin && !selectedFranId) {
@@ -290,6 +485,7 @@ export default function ResidentsPage() {
   }
 
   return (
+    <>
     <Container maxW="6xl" py="8">
       <VStack align="stretch" gap="6">
         <Box>
@@ -298,6 +494,12 @@ export default function ResidentsPage() {
             Consulta, busca y administra residentes del contexto actual.
           </Text>
         </Box>
+
+        {pageMessage ? (
+          <InlineAlert status={pageMessage.type === "success" ? "success" : "error"}>
+            {pageMessage.message}
+          </InlineAlert>
+        ) : null}
 
         <Grid templateColumns={{ base: "1fr", xl: "1.2fr 1fr" }} gap="6">
           <GridItem>
@@ -417,7 +619,7 @@ export default function ResidentsPage() {
           </InlineAlert>
         ) : (
           <Box>
-            <HStack justify="space-between" mb="3" wrap="wrap">
+            <HStack justify="space-between" mb="3" flexWrap="wrap">
               <Box>
                 <Heading size="md">Usuarios registrados</Heading>
                 <Text fontSize="sm" color="gray.600" mt="1">
@@ -428,20 +630,120 @@ export default function ResidentsPage() {
               </Box>
             </HStack>
 
-            <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
-              {filteredResidents.map((r) => (
-                <ResidentMiniCard
-                  key={r.user_id}
-                  resident={r}
-                  onToggle={onToggle}
-                  onEdit={onEdit}
-                  isPending={setActive.isPending}
-                />
-              ))}
-            </SimpleGrid>
+            {isSuperAdmin ? (
+              <>
+                <Box display={{ base: "block", md: "none" }}>
+                  <SimpleGrid columns={1} gap="4">
+                    {filteredResidents.map((r) => (
+                      <ResidentMiniCard
+                        key={r.user_id}
+                        resident={r}
+                        onToggle={onToggle}
+                        onEdit={onEdit}
+                        onResetPassword={onResetPassword}
+                        isPending={setActive.isPending}
+                        isResetting={resetResidentPassword.isPending}
+                      />
+                    ))}
+                  </SimpleGrid>
+                </Box>
+
+                <Box display={{ base: "none", md: "block" }}>
+                  <ResidentsListTable
+                    residents={filteredResidents}
+                    onToggle={onToggle}
+                    onEdit={onEdit}
+                    onResetPassword={onResetPassword}
+                    isPending={setActive.isPending}
+                    isResetting={resetResidentPassword.isPending}
+                  />
+                </Box>
+              </>
+            ) : (
+              <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
+                {filteredResidents.map((r) => (
+                  <ResidentMiniCard
+                    key={r.user_id}
+                    resident={r}
+                    onToggle={onToggle}
+                    onEdit={onEdit}
+                    onResetPassword={onResetPassword}
+                    isPending={setActive.isPending}
+                    isResetting={resetResidentPassword.isPending}
+                  />
+                ))}
+              </SimpleGrid>
+            )}
           </Box>
         )}
       </VStack>
     </Container>
+    {isResetOpen && (
+      <Box
+        position="fixed"
+        inset="0"
+        bg="blackAlpha.400"
+        zIndex="1400"
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
+        p="4"
+      >
+        <Box
+          bg="white"
+          borderRadius="2xl"
+          p="6"
+          maxW="420px"
+          w="full"
+          shadow="xl"
+        >
+          <Heading size="md" mb="3">
+            Resetear contraseña
+          </Heading>
+
+          <Text fontSize="sm" color="gray.600" mb="4">
+            ¿Seguro que deseas resetear la contraseña de:
+          </Text>
+
+          <Text fontWeight="semibold" mb="4">
+            {resetTarget?.full_name || resetTarget?.email}
+          </Text>
+
+          <Box
+            p="3"
+            borderRadius="lg"
+            bg="orange.50"
+            border="1px solid"
+            borderColor="orange.200"
+            mb="5"
+          >
+            <Text fontSize="sm" color="orange.800">
+              La nueva contraseña será: <b>User1234!</b>
+            </Text>
+          </Box>
+
+          <HStack justify="flex-end">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsResetOpen(false);
+                setResetTarget(null);
+              }}
+            >
+              Cancelar
+            </Button>
+
+            <Button
+              colorPalette="orange"
+              onClick={confirmResetPassword}
+              loading={resetResidentPassword.isPending}
+            >
+              Confirmar reset
+            </Button>
+          </HStack>
+        </Box>
+      </Box>
+    )}
+    </>
   );
 }

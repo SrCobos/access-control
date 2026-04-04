@@ -11,7 +11,14 @@ import {
   Textarea,
   VStack,
 } from "@chakra-ui/react";
-import { Plus, LoaderCircle } from "lucide-react";
+import {
+  FileText,
+  LoaderCircle,
+  Phone,
+  Plus,
+  Shapes,
+  UserRound,
+} from "lucide-react";
 
 export default function CreateInviteCard({
   homeId,
@@ -48,29 +55,33 @@ export default function CreateInviteCard({
       onSubmit={handleSubmit}
       bg="white"
       border="1px solid"
-      borderColor="gray.200"
+      borderColor="orange.100"
       borderRadius="2xl"
       p={{ base: "5", md: "6" }}
       shadow="sm"
     >
       <HStack justify="space-between" align="start" mb="5">
         <Box>
-          <Heading size="md">Nueva invitación</Heading>
+          <Heading size="md" color="gray.800">
+            Nueva invitación
+          </Heading>
           <Text mt="1" fontSize="sm" color="gray.600">
             La invitación dura 24 horas desde su creación e incluye QR y PIN.
           </Text>
         </Box>
 
         <Box
-          w="42px"
-          h="42px"
+          w="44px"
+          h="44px"
           borderRadius="xl"
-          bg="blue.50"
-          color="blue.700"
+          bg="orange.50"
+          color="orange.700"
           display="flex"
           alignItems="center"
           justifyContent="center"
           flexShrink={0}
+          border="1px solid"
+          borderColor="orange.100"
         >
           <Plus size={18} />
         </Box>
@@ -78,24 +89,45 @@ export default function CreateInviteCard({
 
       <VStack align="stretch" gap="4">
         <Field.Root>
-          <Field.Label>Tipo de invitación</Field.Label>
-          <NativeSelect.Root>
+          <Field.Label fontWeight="semibold" color="gray.700">
+            <HStack gap="2">
+              <Shapes size={15} />
+              <Text as="span">Tipo de invitación</Text>
+            </HStack>
+          </Field.Label>
+
+          <NativeSelect.Root size="lg">
             <NativeSelect.Field
               value={inviteType}
               onChange={(e) => setInviteType(e.target.value)}
+              bg="orange.50"
+              borderColor="orange.200"
+              color="gray.800"
+              _focusVisible={{
+                borderColor: "orange.400",
+                boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
+              }}
             >
               <option value="visitor">Visitante</option>
               <option value="delivery">Repartidor</option>
               <option value="service">Servicio</option>
             </NativeSelect.Field>
+            <NativeSelect.Indicator />
           </NativeSelect.Root>
         </Field.Root>
 
         <Field.Root>
-          <Field.Label>
-            {isVisitor ? "Nombre del visitante" : "Nombre o referencia"}
+          <Field.Label fontWeight="semibold" color="gray.700">
+            <HStack gap="2">
+              <UserRound size={15} />
+              <Text as="span">
+                {isVisitor ? "Nombre del visitante" : "Nombre o referencia"}
+              </Text>
+            </HStack>
           </Field.Label>
+
           <Input
+            size="lg"
             placeholder={
               isVisitor
                 ? "Ej. Juan Pérez"
@@ -103,34 +135,84 @@ export default function CreateInviteCard({
             }
             value={guestName}
             onChange={(e) => setGuestName(e.target.value)}
+            bg="orange.50"
+            borderColor="orange.200"
+            color="gray.800"
+            _placeholder={{ color: "gray.500" }}
+            _focusVisible={{
+              borderColor: "orange.400",
+              boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
+            }}
           />
         </Field.Root>
 
         <Field.Root>
-          <Field.Label>Teléfono</Field.Label>
+          <Field.Label fontWeight="semibold" color="gray.700">
+            <HStack gap="2">
+              <Phone size={15} />
+              <Text as="span">Teléfono</Text>
+            </HStack>
+          </Field.Label>
+
           <Input
+            size="lg"
             placeholder="Opcional"
             value={guestPhone}
             onChange={(e) => setGuestPhone(e.target.value)}
+            bg="orange.50"
+            borderColor="orange.200"
+            color="gray.800"
+            _placeholder={{ color: "gray.500" }}
+            _focusVisible={{
+              borderColor: "orange.400",
+              boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
+            }}
           />
         </Field.Root>
 
         <Field.Root>
-          <Field.Label>Nota</Field.Label>
+          <Field.Label fontWeight="semibold" color="gray.700">
+            <HStack gap="2">
+              <FileText size={15} />
+              <Text as="span">Nota</Text>
+            </HStack>
+          </Field.Label>
+
           <Textarea
             placeholder="Opcional. Ej. Entrega de paquete, mantenimiento, visita familiar..."
             value={note}
             onChange={(e) => setNote(e.target.value)}
             minH="96px"
             resize="vertical"
+            bg="orange.50"
+            borderColor="orange.200"
+            color="gray.800"
+            _placeholder={{ color: "gray.500" }}
+            _focusVisible={{
+              borderColor: "orange.400",
+              boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
+            }}
           />
         </Field.Root>
 
+        <Box
+          p="3"
+          borderRadius="xl"
+          bg="blue.50"
+          border="1px solid"
+          borderColor="blue.100"
+        >
+          <Text fontSize="sm" color="blue.800">
+            Al generarla podrás compartir el QR o el PIN manual con tu invitado.
+          </Text>
+        </Box>
+
         <Button
           type="submit"
-          colorPalette="blue"
+          colorPalette="orange"
           size="lg"
           disabled={!homeId || isLoading}
+          fontWeight="bold"
         >
           {isLoading ? (
             <>

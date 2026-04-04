@@ -11,59 +11,20 @@ import {
   Spinner,
   IconButton,
   InputGroup,
+  Image
 } from "@chakra-ui/react";
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { keyframes } from "@emotion/react";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../hooks/useAuth";
+import essLogo from "../assets/pngLogo.png";
 
-function BackgroundPattern() {
-  return (
-    <>
-      {/* base gradient */}
-      <Box
-        position="absolute"
-        inset="0"
-        bg="linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)"
-      />
-
-      {/* dotted pattern */}
-      <Box
-        position="absolute"
-        inset="0"
-        opacity="0.45"
-        backgroundImage={`
-          radial-gradient(circle at 1px 1px, rgba(59,130,246,0.20) 1px, transparent 0)
-        `}
-        backgroundSize="26px 26px"
-      />
-
-      {/* light blur spots */}
-      <Box
-        position="absolute"
-        top="-120px"
-        left="-120px"
-        w="280px"
-        h="280px"
-        borderRadius="full"
-        filter="blur(90px)"
-        bg="blue.100"
-        opacity="0.8"
-      />
-
-      <Box
-        position="absolute"
-        bottom="-120px"
-        right="-120px"
-        w="280px"
-        h="280px"
-        borderRadius="full"
-        filter="blur(90px)"
-        bg="purple.100"
-        opacity="0.75"
-      />
-    </>
-  );
-}
+// 🔥 ANIMACIÓN FLOAT
+const float = keyframes`
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+`;
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -113,148 +74,185 @@ export default function Login() {
 
   if (loading) {
     return (
-      <Flex minH="100vh" align="center" justify="center" bg="gray.50">
-        <VStack gap="3">
-          <Spinner size="lg" thickness="4px" />
-          <Text color="gray.600">Cargando sesión...</Text>
+      <Flex minH="100vh" align="center" justify="center">
+        <VStack>
+          <Spinner />
+          <Text>Cargando...</Text>
         </VStack>
       </Flex>
     );
   }
 
   return (
-    <Flex
-      minH="100vh"
-      align="center"
-      justify="center"
-      position="relative"
-      overflow="hidden"
-      px="4"
-    >
-      <BackgroundPattern />
-
+    <Flex minH="100vh" bg="gray.50" align="center" justify="center" px="4">
       <Box
-        position="relative"
-        zIndex="1"
         w="full"
-        maxW="420px"
+        maxW="900px"
         bg="white"
-        border="1px solid"
-        borderColor="gray.200"
         borderRadius="2xl"
-        boxShadow="0 20px 50px rgba(0,0,0,0.10)"
-        px={{ base: "5", md: "8" }}
-        py={{ base: "7", md: "8" }}
+        boxShadow="xl"
+        overflow="hidden"
       >
-        {/* header */}
-        <Box mb="8" textAlign="center">
+        <Flex direction={{ base: "column", md: "row" }}>
+          
+          {/* IZQUIERDA - LOGO PRO */}
           <Flex
-            w="56px"
-            h="56px"
-            borderRadius="xl"
-            bg="blue.50"
+            w={{ base: "100%", md: "45%" }}
             align="center"
             justify="center"
-            mx="auto"
-            mb="4"
+            p={{ base: "6", md: "10" }}
+            position="relative"
+            overflow="hidden"
+            bg="
+              linear-gradient(
+              135deg,
+              #dcdcdc 0%,
+              #f5f5f5 25%,
+              #cfcfcf 50%,
+              #f2f2f2 75%,
+              #dcdcdc 100%
+            )
+          "
           >
-            <ShieldCheck size={26} />
-          </Flex>
-
-          <Text
-            fontSize="sm"
-            fontWeight="bold"
-            color="blue.600"
-            textTransform="uppercase"
-            letterSpacing="wide"
-            mb="1"
-          >
-            Control de acceso
-          </Text>
-
-          <Heading size="lg" color="gray.900">
-            Iniciar sesión
-          </Heading>
-
-          <Text fontSize="sm" color="gray.600" mt="2">
-            Ingresa tus credenciales para continuar
-          </Text>
-        </Box>
-
-        {/* form */}
-        <VStack align="stretch" gap="4">
-          <Box>
-            <Text fontSize="sm" mb="1.5" color="gray.700" fontWeight="medium">
-              Correo electrónico
-            </Text>
-
-            <Input
-              placeholder="correo@dominio.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={handleKeyDown}
-              size="lg"
-              borderRadius="xl"
-              bg="gray.50"
-            />
-          </Box>
-
-          <Box>
-            <Text fontSize="sm" mb="1.5" color="gray.700" fontWeight="medium">
-              Contraseña
-            </Text>
-
-            <InputGroup
-              endElement={
-                <IconButton
-                  aria-label="Mostrar contraseña"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </IconButton>
-              }
-            >
-              <Input
-                placeholder="Tu contraseña"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={handleKeyDown}
-                size="lg"
-                borderRadius="xl"
-                bg="gray.50"
-              />
-            </InputGroup>
-          </Box>
-
-          {errorMsg && (
+            {/* TEXTURA METAL */}
             <Box
-              p="3"
-              borderRadius="xl"
-              bg="red.50"
-              border="1px solid"
-              borderColor="red.200"
+              position="absolute"
+              inset="0"
+              opacity="0.12"
+              backgroundImage="repeating-linear-gradient(
+                0deg,
+                rgba(255,255,255,0.06) 0px,
+                rgba(255,255,255,0.06) 1px,
+                transparent 1px,
+                transparent 3px
+              )"
+            />
+
+            {/* GLOW */}
+            <Box
+              position="absolute"
+              w="260px"
+              h="260px"
+              borderRadius="full"
+              bg="radial-gradient(circle, rgba(0,200,255,0.25), transparent 70%)"
+              filter="blur(40px)"
+              animation={`${float} 8s ease-in-out infinite`}
+            />
+
+            {/* GLASS */}
+            <Box
+              position="absolute"
+              inset="0"
+              bg="rgba(255,255,255,0.03)"
+              backdropFilter="blur(6px)"
+            />
+
+            {/* LOGO ANIMADO */}
+            <Box
+              zIndex="1"
+              textAlign="center"
+              animation={`${float} 6s ease-in-out infinite`}
             >
-              <Text color="red.600" fontSize="sm">
-                {errorMsg}
+              <Image
+                src={essLogo}
+                alt="ESS"
+                maxW={{ base: "120px", md: "200px" }}
+                mx="auto"
+                objectFit="contain"
+                filter="drop-shadow(0px 8px 25px rgba(0,0,0,0.8)) brightness(1.1)"
+              />
+
+              <Text
+                mt="4"
+                fontSize="xs"
+                color="black"
+                letterSpacing="wide"
+                fontWeight="bold"
+              >
+                ESS TECNOLOGÍAS
+              </Text>
+              <Text
+                mt="4"
+                fontSize="xs"
+                color="black"
+                letterSpacing="wide"
+                fontWeight="normal"
+              >
+                Visitanos en nuestro sitio web para obtenr mas informacion
               </Text>
             </Box>
-          )}
+          </Flex>
 
-          <Button
-            onClick={login}
-            colorScheme="blue"
-            size="lg"
-            borderRadius="xl"
-            width="full"
-            loading={isSubmitting}
-            disabled={loading || isSubmitting}
+          {/* DERECHA - FORM */}
+          <Flex
+            w={{ base: "100%", md: "55%" }}
+            p={{ base: "6", md: "10" }}
+            align="center"
+            justify="center"
           >
-            Entrar
-          </Button>
-        </VStack>
+            <Box w="full" maxW="320px">
+              <VStack spacing="5" align="stretch">
+                
+                <Box textAlign="center">
+                  <Heading size="md">Iniciar sesión</Heading>
+                  <Text fontSize="sm" color="gray.500" mt="1">
+                    Accede a tu cuenta
+                  </Text>
+                </Box>
+
+                <Box>
+                  <Text fontSize="sm" mb="1">Correo</Text>
+                  <Input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="correo@dominio.com"
+                  />
+                </Box>
+
+                <Box>
+                  <Text fontSize="sm" mb="1">Contraseña</Text>
+
+                  <InputGroup
+                    endElement={
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </IconButton>
+                    }
+                  >
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder="********"
+                    />
+                  </InputGroup>
+                </Box>
+
+                {errorMsg && (
+                  <Text fontSize="sm" color="red.500">
+                    {errorMsg}
+                  </Text>
+                )}
+
+                <Button
+                  onClick={login}
+                  bg="gray.700"
+                  color="white"
+                  _hover={{ bg: "black" }}
+                  isLoading={isSubmitting}
+                >
+                  Entrar
+                </Button>
+              </VStack>
+            </Box>
+          </Flex>
+        </Flex>
       </Box>
     </Flex>
   );

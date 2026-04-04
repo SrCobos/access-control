@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -71,12 +71,32 @@ export default function Invites() {
   const [statusFilter, setStatusFilter] = useState("");
   const [inviteSecrets, setInviteSecrets] = useState(() => readInviteSecrets());
   const [feedback, setFeedback] = useState(null);
+  const feedbackRef = useRef(null);
 
   useEffect(() => {
     if (!selectedHomeId && firstHomeId) {
       setSelectedHomeId(firstHomeId);
     }
   }, [firstHomeId, selectedHomeId]);
+
+  useEffect(() => {
+    if (!feedback || !feedbackRef.current) return;
+
+    feedbackRef.current.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!feedback) return;
+
+    const timer = setTimeout(() => {
+      setFeedback(null);
+    }, 8000);
+
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const activeHomeItem = useMemo(() => {
     return homes.find((item) => item.home_id === selectedHomeId) || null;
@@ -156,7 +176,7 @@ export default function Invites() {
   return (
     <Box>
       <Box mb="6">
-        <Heading size="lg" mb="1">
+        <Heading size="lg" mb="2" color="gray.800">
           Invitaciones
         </Heading>
         <Text color="gray.600">
@@ -166,6 +186,7 @@ export default function Invites() {
 
       {feedback ? (
         <Box
+          ref={feedbackRef}
           mb="5"
           p="4"
           borderRadius="xl"
@@ -189,7 +210,7 @@ export default function Invites() {
         <Box
           bg="white"
           border="1px solid"
-          borderColor="gray.200"
+          borderColor="orange.100"
           borderRadius="2xl"
           p={{ base: "5", md: "6" }}
           shadow="sm"
@@ -215,10 +236,17 @@ export default function Invites() {
               <Text fontSize="sm" color="gray.500" mb="2">
                 Seleccionar vivienda
               </Text>
-              <NativeSelect.Root>
+              <NativeSelect.Root size="lg">
                 <NativeSelect.Field
                   value={selectedHomeId}
                   onChange={(e) => setSelectedHomeId(e.target.value)}
+                  bg="orange.50"
+                  borderColor="orange.200"
+                  color="gray.800"
+                  _focusVisible={{
+                    borderColor: "orange.400",
+                    boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
+                  }}
                 >
                   {homes.map((item) => (
                     <option key={item.home_id} value={item.home_id}>
@@ -226,6 +254,7 @@ export default function Invites() {
                     </option>
                   ))}
                 </NativeSelect.Field>
+                <NativeSelect.Indicator />
               </NativeSelect.Root>
             </Box>
 
@@ -251,7 +280,7 @@ export default function Invites() {
       <Box
         bg="white"
         border="1px solid"
-        borderColor="gray.200"
+        borderColor="orange.100"
         borderRadius="2xl"
         p={{ base: "5", md: "6" }}
         shadow="sm"
@@ -279,6 +308,9 @@ export default function Invites() {
               <NativeSelect.Field
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
+                bg="orange.50"
+                borderColor="orange.200"
+                color="gray.800"
               >
                 <option value="">Todas</option>
                 <option value="active">Activas</option>
@@ -286,6 +318,7 @@ export default function Invites() {
                 <option value="expired">Expiradas</option>
                 <option value="revoked">Revocadas</option>
               </NativeSelect.Field>
+              <NativeSelect.Indicator />
             </NativeSelect.Root>
 
             <Button variant="outline" size="sm" onClick={() => refetch()}>
@@ -301,9 +334,9 @@ export default function Invites() {
           <Box
             p="8"
             borderRadius="xl"
-            bg="gray.50"
+            bg="orange.50"
             border="1px dashed"
-            borderColor="gray.300"
+            borderColor="orange.200"
             textAlign="center"
           >
             <Text fontWeight="semibold" color="gray.800" mb="2">
@@ -314,17 +347,17 @@ export default function Invites() {
             </Text>
           </Box>
         ) : (
-        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
+          <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
             {invites.map((invite) => (
-                <InviteCard
+              <InviteCard
                 key={invite.invite_id}
                 invite={invite}
                 secret={inviteSecrets[invite.invite_id]}
                 onCancel={handleCancel}
                 isCancelling={cancelInvite.isPending}
-                />
+              />
             ))}
-        </SimpleGrid>
+          </SimpleGrid>
         )}
       </Box>
 

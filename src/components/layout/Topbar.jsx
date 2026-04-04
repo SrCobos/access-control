@@ -10,13 +10,15 @@ import {
   Badge,
   IconButton,
   VStack,
+  Image,
 } from "@chakra-ui/react";
-import { Menu, Home, Shield, Building2, LogOut } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../../lib/supabaseClient";
 import { useMyContext } from "../../hooks/useMyContext";
 import { useFrans } from "../../hooks/useFrans";
 import { useCotos } from "../../hooks/useCotos";
+import logo from "../../assets/pngLogo.png";
 
 async function fetchFrans() {
   const { data, error } = await supabase.rpc("list_frans");
@@ -85,7 +87,6 @@ export default function Topbar({ onOpenMenu }) {
   const { data: ctx, setSelectedFranId } = useMyContext();
   const { data: fransCatalog = [] } = useFrans();
 
-  const email = ctx?.user?.email ?? "";
   const role = ctx?.primaryRole ?? "";
   const isSuperAdmin = !!ctx?.isSuperAdmin;
 
@@ -151,6 +152,8 @@ export default function Topbar({ onOpenMenu }) {
       py="4"
       gap="4"
       bg="white"
+      borderBottom="1px solid"
+      borderColor="gray.100"
     >
       <Flex justify="space-between" align="start" gap="3">
         <HStack display={{ base: "flex", md: "none" }} align="center">
@@ -164,33 +167,59 @@ export default function Topbar({ onOpenMenu }) {
           </IconButton>
         </HStack>
 
-        <VStack align="start" gap="1" minW="0">
-          <Text fontSize="xl" fontWeight="bold" color="gray.900" lineHeight="1.1">
-            {pageMeta.title}
-          </Text>
+        <HStack align="start" gap="3" minW="0">
+          <Box
+            bg="white"
+            border="1px solid"
+            borderColor="orange.100"
+            borderRadius="xl"
+            p="2"
+            flexShrink={0}
+            shadow="xs"
+          >
+            <Image
+              src={logo}
+              alt="Logo Control de Acceso"
+              h={{ base: "36px", md: "42px" }}
+              w="auto"
+              objectFit="contain"
+            />
+          </Box>
 
-          <Text fontSize="sm" color="gray.500">
-            {pageMeta.subtitle}
-          </Text>
+          <VStack align="start" gap="1" minW="0">
+            <Text fontSize="xl" fontWeight="bold" color="gray.900" lineHeight="1.1">
+              {pageMeta.title}
+            </Text>
 
-          <HStack gap="2" mt="1" wrap="wrap">
-            <Badge colorPalette="blue" variant="subtle">
-              {roleLabel}
-            </Badge>
+            <Text fontSize="sm" color="gray.500">
+              {pageMeta.subtitle}
+            </Text>
 
-            {activeFran?.name && (
-              <Badge colorPalette="green" variant="subtle">
-                {activeFran.name}
+            <HStack gap="2" mt="1" wrap="wrap">
+              <Badge colorPalette="blue" variant="subtle">
+                {roleLabel}
               </Badge>
-            )}
 
-            {location.pathname.startsWith("/app/resident") && firstHome?.street && (
-              <Badge colorPalette="purple" variant="subtle">
-                {firstHome.street} #{firstHome.code ?? "—"}
-              </Badge>
-            )}
-          </HStack>
-        </VStack>
+              {activeFran?.name && (
+                <Badge colorPalette="green" variant="subtle">
+                  {activeFran.name}
+                </Badge>
+              )}
+
+              {location.pathname.startsWith("/app/resident") && firstHome?.street && (
+                <Badge colorPalette="purple" variant="subtle">
+                  {firstHome.street} #{firstHome.code ?? "—"}
+                </Badge>
+              )}
+
+              {activeCoto?.name && (
+                <Badge colorPalette="orange" variant="subtle">
+                  {activeCoto.name}
+                </Badge>
+              )}
+            </HStack>
+          </VStack>
+        </HStack>
       </Flex>
 
       <Flex
@@ -219,14 +248,7 @@ export default function Topbar({ onOpenMenu }) {
                   value={selectedFranId}
                   onChange={(e) => setSelectedFranId(e.target.value || null)}
                 >
-                  <option value="" disabled>
-                    {isLoadingFrans
-                      ? "Cargando..."
-                      : frans.length === 0
-                      ? "No hay fraccionamientos"
-                      : "Selecciona..."}
-                  </option>
-
+                  <option value="">Selecciona un fraccionamiento</option>
                   {options.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
@@ -237,41 +259,15 @@ export default function Topbar({ onOpenMenu }) {
               </NativeSelect.Root>
             </Box>
           </Flex>
-        ) : (
-          <Box textAlign={{ base: "left", md: "right" }}>
-            <HStack justify={{ base: "flex-start", md: "flex-end" }} gap="2" mb="1">
-              <Building2 size={14} />
-              <Text fontSize="sm" color="gray.600">
-                Fraccionamiento:{" "}
-                <Text as="span" fontWeight="medium" color="gray.800">
-                  {activeFran?.name ?? "No disponible"}
-                </Text>
-              </Text>
-            </HStack>
+        ) : null}
 
-            <HStack justify={{ base: "flex-start", md: "flex-end" }} gap="2" mb="1">
-              <Shield size={14} />
-              <Text fontSize="xs" color="gray.500">
-                Coto: {activeCoto?.name ?? "Sin coto"}
-              </Text>
-            </HStack>
-
-            {location.pathname.startsWith("/app/resident") && (
-              <HStack justify={{ base: "flex-start", md: "flex-end" }} gap="2">
-                <Home size={14} />
-                <Text fontSize="xs" color="gray.500">
-                  Vivienda:{" "}
-                  {firstHome?.street
-                    ? `${firstHome.street} #${firstHome.code ?? "—"}`
-                    : "Sin domicilio registrado"}
-                </Text>
-              </HStack>
-            )}
-          </Box>
-        )}
-
-        <Button onClick={logout} variant="outline" size="sm">
-          <LogOut size={18} />
+        <Button
+          display={{ base: "none", md: "inline-flex" }}
+          onClick={logout}
+          variant="outline"
+          size="sm"
+        >
+          <LogOut size={16} style={{ marginRight: 8 }} />
           Cerrar sesión
         </Button>
       </Flex>

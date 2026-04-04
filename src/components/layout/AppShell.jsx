@@ -44,9 +44,9 @@ export default function AppShell() {
           borderBottom="1px solid"
           borderColor="gray.200"
           bg="white"
-          position="sticky"
-          top="0"
-          zIndex="10"
+          position={{ base: "static", md: "sticky" }}
+          top={{ base: "auto", md: "0" }}
+          zIndex={{ base: "auto", md: "10" }}
         >
           <Topbar onOpenMenu={() => setOpen(true)} />
         </Box>

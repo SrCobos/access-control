@@ -16,6 +16,8 @@ export function useResidentInvites(homeId = null, status = null) {
     queryKey: ["resident-invites", homeId, status],
     queryFn: () => fetchResidentInvites(homeId, status),
     staleTime: 15000,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: true,
     retry: 1,
   });
 }
