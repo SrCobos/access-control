@@ -36,7 +36,9 @@ serve(async (req) => {
       return json({ error: "Missing secrets" }, 500);
     }
 
-    const authHeader = req.headers.get("Authorization");
+    const authHeader =
+      req.headers.get("Authorization") || req.headers.get("authorization") || "";
+
     if (!authHeader?.startsWith("Bearer ")) {
       return json({ error: "Missing bearer token" }, 401);
     }
@@ -134,15 +136,13 @@ serve(async (req) => {
       return json({ error: authUpdateErr.message }, 500);
     }
 
+    // 🔥 FIX AQUÍ: usar UPDATE en lugar de UPSERT
     const { error: profileErr } = await supabaseAdmin
       .from("user_profiles")
-      .upsert(
-        {
-          user_id: residentUserId,
-          must_change_password: true,
-        },
-        { onConflict: "user_id" }
-      );
+      .update({
+        must_change_password: true,
+      })
+      .eq("user_id", residentUserId);
 
     if (profileErr) {
       return json({ error: profileErr.message }, 500);

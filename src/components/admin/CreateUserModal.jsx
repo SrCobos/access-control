@@ -254,7 +254,6 @@ export default function CreateUserModal({
       zIndex="1000"
       overflowY="auto"
       py={{ base: "10", md: "16" }}
-      onClick={handleClose}
     >
       <Box
         position="relative"

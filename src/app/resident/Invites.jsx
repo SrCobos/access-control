@@ -4,7 +4,6 @@ import {
   Button,
   Heading,
   HStack,
-  NativeSelect,
   SimpleGrid,
   Text,
   VStack,
@@ -68,7 +67,6 @@ export default function Invites() {
   const firstHomeData = firstHomeItem?.homes ?? null;
 
   const [selectedHomeId, setSelectedHomeId] = useState(firstHomeId);
-  const [statusFilter, setStatusFilter] = useState("");
   const [inviteSecrets, setInviteSecrets] = useState(() => readInviteSecrets());
   const [feedback, setFeedback] = useState(null);
   const feedbackRef = useRef(null);
@@ -82,10 +80,44 @@ export default function Invites() {
   useEffect(() => {
     if (!feedback || !feedbackRef.current) return;
 
-    feedbackRef.current.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
+    const runScroll = () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          feedbackRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+            inline: "nearest",
+          });
+        });
+      });
+    };
+
+    if (window.visualViewport) {
+      const viewport = window.visualViewport;
+
+      const handleViewportChange = () => {
+        runScroll();
+        viewport.removeEventListener("resize", handleViewportChange);
+        viewport.removeEventListener("scroll", handleViewportChange);
+      };
+
+      viewport.addEventListener("resize", handleViewportChange, { once: true });
+      viewport.addEventListener("scroll", handleViewportChange, { once: true });
+
+      const fallback = setTimeout(() => {
+        runScroll();
+        viewport.removeEventListener("resize", handleViewportChange);
+        viewport.removeEventListener("scroll", handleViewportChange);
+      }, 300);
+
+      return () => {
+        clearTimeout(fallback);
+        viewport.removeEventListener("resize", handleViewportChange);
+        viewport.removeEventListener("scroll", handleViewportChange);
+      };
+    }
+
+    runScroll();
   }, [feedback]);
 
   useEffect(() => {
@@ -108,7 +140,7 @@ export default function Invites() {
     data: invites = [],
     isLoading,
     refetch,
-  } = useResidentInvites(selectedHomeId || null, statusFilter || null);
+  } = useResidentInvites(selectedHomeId || null, "active");
 
   const createInvite = useCreateInvite();
   const cancelInvite = useCancelInvite(selectedHomeId || null);
@@ -119,27 +151,35 @@ export default function Invites() {
 
       const result = await createInvite.mutateAsync(payload);
 
-      const secret = await buildSecretPayload(result.token, result.pin);
-      const nextSecrets = {
-        ...inviteSecrets,
-        [result.invite_id]: secret,
-      };
+      try {
+        const secret = await buildSecretPayload(result.token, result.pin);
+        const nextSecrets = {
+          ...inviteSecrets,
+          [result.invite_id]: secret,
+        };
 
-      setInviteSecrets(nextSecrets);
-      writeInviteSecrets(nextSecrets);
+        setInviteSecrets(nextSecrets);
+        writeInviteSecrets(nextSecrets);
+      } catch (qrError) {
+        console.error("No se pudo generar el QR localmente:", qrError);
+      }
+
+      await refetch();
 
       setFeedback({
         type: "success",
         message: "Invitación generada correctamente. Ya puedes compartir el QR o el PIN.",
       });
 
-      refetch();
+      return true;
     } catch (error) {
       setFeedback({
         type: "error",
         message:
           error?.message || "No se pudo generar la invitación. Intenta nuevamente.",
       });
+
+      return false;
     }
   };
 
@@ -153,11 +193,11 @@ export default function Invites() {
       const result = await cancelInvite.mutateAsync(inviteId);
 
       if (result?.ok) {
+        await refetch();
         setFeedback({
           type: "success",
           message: "Invitación revocada correctamente.",
         });
-        refetch();
       } else {
         setFeedback({
           type: "error",
@@ -191,6 +231,7 @@ export default function Invites() {
           p="4"
           borderRadius="xl"
           border="1px solid"
+          scrollMarginTop="24px"
           bg={feedback.type === "success" ? "green.50" : "red.50"}
           borderColor={feedback.type === "success" ? "green.200" : "red.200"}
         >
@@ -232,143 +273,66 @@ export default function Invites() {
               </Text>
             </Box>
 
-            <Box>
-              <Text fontSize="sm" color="gray.500" mb="2">
-                Seleccionar vivienda
-              </Text>
-              <NativeSelect.Root size="lg">
-                <NativeSelect.Field
-                  value={selectedHomeId}
-                  onChange={(e) => setSelectedHomeId(e.target.value)}
-                  bg="orange.50"
-                  borderColor="orange.200"
-                  color="gray.800"
-                  _focusVisible={{
-                    borderColor: "orange.400",
-                    boxShadow: "0 0 0 1px var(--chakra-colors-orange-400)",
-                  }}
-                >
-                  {homes.map((item) => (
-                    <option key={item.home_id} value={item.home_id}>
-                      {item.homes?.street || "Sin calle"} #{item.homes?.code || "—"}
-                    </option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-            </Box>
-
             <Box
               p="4"
               borderRadius="xl"
-              bg="blue.50"
+              bg="gray.50"
               border="1px solid"
-              borderColor="blue.100"
+              borderColor="gray.100"
             >
-              <HStack mb="2" color="blue.900">
-                <Clock3 size={16} />
-                <Text fontWeight="semibold">Regla actual</Text>
+              <HStack justify="space-between" align="center" mb="3">
+                <HStack color="gray.800">
+                  <Ticket size={18} />
+                  <Text fontWeight="semibold">Invitaciones activas</Text>
+                </HStack>
+
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => refetch()}
+                  loading={isLoading}
+                >
+                  <RefreshCcw size={16} />
+                </Button>
               </HStack>
-              <Text fontSize="sm" color="blue.800">
-                Cada invitación tiene vigencia automática de 24 horas desde su creación.
-              </Text>
+
+              <VStack align="stretch" gap="4">
+                {invites.length ? (
+                  invites.map((invite) => (
+                    <InviteCard
+                      key={invite.invite_id}
+                      invite={invite}
+                      secret={inviteSecrets[invite.invite_id] || null}
+                      onCancel={handleCancel}
+                      formatDate={formatDate}
+                    />
+                  ))
+                ) : (
+                  <Box
+                    p="5"
+                    borderRadius="xl"
+                    border="1px dashed"
+                    borderColor="gray.200"
+                    bg="white"
+                  >
+                    <HStack align="start" gap="3">
+                      <Clock3 size={18} />
+                      <Box>
+                        <Text fontWeight="semibold" color="gray.800">
+                          No hay invitaciones activas
+                        </Text>
+                        <Text fontSize="sm" color="gray.600">
+                          Cuando generes una nueva invitación activa, aparecerá aquí.
+                        </Text>
+                      </Box>
+                    </HStack>
+                  </Box>
+                )}
+              </VStack>
             </Box>
           </VStack>
         </Box>
       </SimpleGrid>
-
-      <Box
-        bg="white"
-        border="1px solid"
-        borderColor="orange.100"
-        borderRadius="2xl"
-        p={{ base: "5", md: "6" }}
-        shadow="sm"
-      >
-        <HStack
-          justify="space-between"
-          align={{ base: "stretch", md: "center" }}
-          flexDirection={{ base: "column", md: "row" }}
-          gap="4"
-          mb="5"
-        >
-          <Box>
-            <HStack color="gray.900" mb="1">
-              <Ticket size={18} />
-              <Heading size="md">Mis invitaciones</Heading>
-            </HStack>
-
-            <Text fontSize="sm" color="gray.600">
-              Consulta el estado de tus accesos y comparte el QR o PIN.
-            </Text>
-          </Box>
-
-          <HStack flexWrap="wrap">
-            <NativeSelect.Root size="sm">
-              <NativeSelect.Field
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                bg="orange.50"
-                borderColor="orange.200"
-                color="gray.800"
-              >
-                <option value="">Todas</option>
-                <option value="active">Activas</option>
-                <option value="used_up">Usadas</option>
-                <option value="expired">Expiradas</option>
-                <option value="revoked">Revocadas</option>
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
-
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              <RefreshCcw size={16} style={{ marginRight: 8 }} />
-              Recargar
-            </Button>
-          </HStack>
-        </HStack>
-
-        {isLoading ? (
-          <Text color="gray.600">Cargando invitaciones...</Text>
-        ) : invites.length === 0 ? (
-          <Box
-            p="8"
-            borderRadius="xl"
-            bg="orange.50"
-            border="1px dashed"
-            borderColor="orange.200"
-            textAlign="center"
-          >
-            <Text fontWeight="semibold" color="gray.800" mb="2">
-              Aún no tienes invitaciones
-            </Text>
-            <Text fontSize="sm" color="gray.600">
-              Crea la primera invitación para generar un QR y un PIN manual.
-            </Text>
-          </Box>
-        ) : (
-          <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
-            {invites.map((invite) => (
-              <InviteCard
-                key={invite.invite_id}
-                invite={invite}
-                secret={inviteSecrets[invite.invite_id]}
-                onCancel={handleCancel}
-                isCancelling={cancelInvite.isPending}
-              />
-            ))}
-          </SimpleGrid>
-        )}
-      </Box>
-
-      <Box mt="5">
-        <Text fontSize="sm" color="gray.500">
-          Nota: el token y el PIN solo se pueden volver a mostrar si esa invitación fue creada en este mismo navegador.
-        </Text>
-        <Text fontSize="sm" color="gray.500">
-          Última actualización visual: {formatDate(new Date().toISOString())}
-        </Text>
-      </Box>
     </Box>
   );
 }

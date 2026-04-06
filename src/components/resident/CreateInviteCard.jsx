@@ -35,7 +35,11 @@ export default function CreateInviteCard({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    await onCreate({
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    const ok = await onCreate({
       homeId,
       inviteType,
       guestName,
@@ -43,10 +47,12 @@ export default function CreateInviteCard({
       note,
     });
 
-    setInviteType("visitor");
-    setGuestName("");
-    setGuestPhone("");
-    setNote("");
+    if (ok) {
+      setInviteType("visitor");
+      setGuestName("");
+      setGuestPhone("");
+      setNote("");
+    }
   };
 
   return (

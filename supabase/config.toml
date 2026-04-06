@@ -393,3 +393,13 @@ entrypoint = "./functions/admin-create-user/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/admin-create-user/*.html" ]
+
+[functions.admin-assign-admin]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/admin-assign-admin/index.ts"
+
+[functions.admin-remove-admin]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/admin-remove-admin/index.ts"
