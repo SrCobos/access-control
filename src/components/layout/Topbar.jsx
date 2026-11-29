@@ -27,6 +27,10 @@ async function fetchFrans() {
 }
 
 function getPageMeta(pathname, roleLabel) {
+  if (pathname.startsWith("/app/admin/reports")) {
+    return { title: "Consultas de accesos", subtitle: "Consulta el historial de entradas y salidas." };
+  }
+
   if (pathname.startsWith("/app/admin/users")) {
     return {
       title: "Usuarios",
@@ -84,6 +88,7 @@ function getPageMeta(pathname, roleLabel) {
 
 export default function Topbar({ onOpenMenu }) {
   const location = useLocation();
+  const isReports = location.pathname.startsWith("/app/admin/reports");
   const { data: ctx, setSelectedFranId } = useMyContext();
   const { data: fransCatalog = [] } = useFrans();
 
@@ -200,7 +205,7 @@ export default function Topbar({ onOpenMenu }) {
                 {roleLabel}
               </Badge>
 
-              {activeFran?.name && (
+              {(!isReports || !isSuperAdmin) && activeFran?.name && (
                 <Badge colorPalette="green" variant="subtle">
                   {activeFran.name}
                 </Badge>
@@ -212,7 +217,7 @@ export default function Topbar({ onOpenMenu }) {
                 </Badge>
               )}
 
-              {activeCoto?.name && (
+              {(!isReports || !isSuperAdmin) && activeCoto?.name && (
                 <Badge colorPalette="orange" variant="subtle">
                   {activeCoto.name}
                 </Badge>
@@ -229,7 +234,7 @@ export default function Topbar({ onOpenMenu }) {
         gap="3"
         wrap="wrap"
       >
-        {isSuperAdmin ? (
+        {isSuperAdmin && !isReports ? (
           <Flex
             align={{ base: "stretch", sm: "center" }}
             direction={{ base: "column", sm: "row" }}
