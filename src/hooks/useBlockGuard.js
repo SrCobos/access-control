@@ -1,8 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { supabase } from "../lib/supabaseClient";
+import { supabase, getEdgeFunctionUrl } from "../lib/supabaseClient";
 
-const FUNCTION_URL =
-  "https://hobhkseplhceamxqwckw.supabase.co/functions/v1/admin-block-guard";
+const FUNCTION_URL = getEdgeFunctionUrl("admin-block-guard");
 
 export function useBlockGuard() {
   return useMutation({

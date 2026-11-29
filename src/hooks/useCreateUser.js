@@ -1,8 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { supabase } from "../lib/supabaseClient";
+import { supabase, getEdgeFunctionUrl } from "../lib/supabaseClient";
 
-const FUNCTION_URL =
-  "https://hobhkseplhceamxqwckw.functions.supabase.co/admin-create-user";
+const FUNCTION_URL = getEdgeFunctionUrl("admin-create-user");
 
 function pickErrorMessage(e) {
   return (

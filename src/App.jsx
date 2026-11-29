@@ -9,6 +9,7 @@ import FransPage from "./app/admin/FransPage";
 import DeviceActivatePage from "./pages/Activar-Equipo";
 import DevicesPage from "./app/admin/DevicesPage";
 import GuardPage from "./app/admin/Guards";
+import AccessReports from "./app/admin/AccessReports";
 
 import GuardScanner from "./app/guard/GuardScanner";
 import ResidentDashboard from "./app/resident/ResidentDashboard";
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="fran" element={<FransPage />} />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="guards" element={<GuardPage />} />
+          <Route path="reports" element={<AccessReports />} />
         </Route>
 
         <Route path="/app/guard" element={<AppShell />}>

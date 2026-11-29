@@ -262,6 +262,8 @@ serve(async (req) => {
           .from("homes")
           .select("id")
           .eq("fran_id", finalFranId)
+          .eq("scope_coto_id", finalScopeCotoId)
+          .ilike("street", street)
           .eq("code", homeCode)
           .maybeSingle();
 

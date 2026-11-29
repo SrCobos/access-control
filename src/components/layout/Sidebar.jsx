@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import {
   LayoutDashboard,
+  ClipboardList,
   Users,
   Shield,
   Building2,
@@ -239,6 +240,10 @@ export function SidebarContent({ onNavigate }) {
 
               <MenuLink to="/app/admin/users" icon={Users} onNavigate={onNavigate}>
                 Usuarios
+              </MenuLink>
+
+              <MenuLink to="/app/admin/reports" icon={ClipboardList} onNavigate={onNavigate}>
+                Consultas
               </MenuLink>
 
               {isSuperAdmin && (

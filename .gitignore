@@ -25,3 +25,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Supabase CLI temporary files
+/supabase/.temp/
+
+# Local development files
+/.sfdx/
+
+# Local backups and snapshots
+/schema_prod.sql
+/src.zip
+/supabase.zip
+snapshot.jsonl
+dev-test-users.json
+import_dev_data.sql
